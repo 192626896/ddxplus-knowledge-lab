@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>循证 · DDXPlus 知识表达工作台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="#diagnose" data-tab-link="diagnose">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="20" cy="20" r="1.8" fill="currentColor"/>
+      <g stroke="currentColor" stroke-width="1.1" opacity=".7">
+        <line x1="20" y1="14.8" x2="20" y2="6"/><line x1="20" y1="25.2" x2="20" y2="34"/>
+        <line x1="14.8" y1="20" x2="6" y2="20"/><line x1="25.2" y1="20" x2="34" y2="20"/>
+        <line x1="16.2" y1="16.2" x2="10.5" y2="10.5"/><line x1="23.8" y1="23.8" x2="29.5" y2="29.5"/>
+        <line x1="23.8" y1="16.2" x2="29.5" y2="10.5"/><line x1="16.2" y1="23.8" x2="10.5" y2="29.5"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="20" cy="5" r="1.7"/><circle cx="20" cy="35" r="1.7"/>
+        <circle cx="5" cy="20" r="1.7"/><circle cx="35" cy="20" r="1.7"/>
+        <circle cx="9.5" cy="9.5" r="1.7"/><circle cx="30.5" cy="30.5" r="1.7"/>
+        <circle cx="30.5" cy="9.5" r="1.7"/><circle cx="9.5" cy="30.5" r="1.7"/>
+      </g>
+    </svg>
+    <span class="brand-text"><strong>循证</strong><span>DDXPlus 知识表达工作台</span></span>
+  </a>
+  <nav class="tabs" aria-label="视图">
+    <button class="tab active" data-tab="diagnose">诊断台</button>
+    <button class="tab" data-tab="tree">决策树</button>
+    <button class="tab" data-tab="eval">测试集</button>
+    <button class="tab" data-tab="full">跨数据集</button>
+  </nav>
+  <div class="top-meta"><span class="dot"></span>知识表达与推理 · 第 4 章</div>
+</header>
+
+<main>
+  <!-- ============================================================ 诊断台 -->
+  <section class="view active" id="view-diagnose">
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">BAYESIAN NETWORK × DECISION TREE</p>
+        <h1>让每一个判断，<br><em>都有迹可循。</em></h1>
+        <p class="lede">给定同一份病例，看概率如何被证据改写，规则如何抵达结论。</p>
+        <div class="statrow">
+          <div class="stat"><b>4,000</b><span>训练病例</span></div>
+          <div class="stat"><b>16</b><span>二值证据</span></div>
+          <div class="stat"><b>5</b><span>呼吸道疾病</span></div>
+          <div class="stat"><b>97.8<small>%</small></b><span>贝叶斯留出准确率</span></div>
+        </div>
+      </div>
+      <aside class="formula-card">
+        <p class="card-kicker">MODEL / 图 + 表</p>
+        <div class="formula">P(D | E) <span>∝</span> P(D) <span class="prod">∏</span><sub>i</sub> P(e<sub>i</sub> | D)</div>
+        <p class="formula-note">疾病节点指向 16 个观测，给定疾病后观测条件独立。推理只做一件事：把证据放进 CPT，重新归一化。</p>
+        <div class="chips">
+          <span class="chip">条件独立</span><span class="chip">变量消元</span><span class="chip">Laplace α</span><span class="chip">ID3 / 信息增益</span>
+        </div>
+        <p class="tiny">教学演示，不构成医疗建议或临床决策依据。</p>
+      </aside>
+    </div>
+
+    <div class="workspace">
+      <aside class="left-col">
+        <section class="panel case-panel">
+          <header class="panel-head">
+            <div><p class="card-kicker">01 / INPUT</p><h2>选择一份病例</h2></div>
+            <button class="text-btn" id="btn-random">换一例 ↻</button>
+          </header>
+          <div class="case-strip" id="case-strip"></div>
+          <div class="patient" id="patient"></div>
+          <div class="evidence-head">
+            <span>症状与风险因素</span>
+            <span class="mono" id="observed-count">16 / 16 已观测</span>
+          </div>
+          <div class="evidence-list" id="evidence-list"></div>
+          <div class="case-actions">
+            <button class="ghost-btn" id="btn-positive">仅保留阳性</button>
+            <button class="ghost-btn" id="btn-reset">恢复病例</button>
+          </div>
+          <p class="hint">是 = 已观测存在，否 = 已观测不存在，不知道 = 未观测。未知不等于“没有症状”。</p>
+        </section>
+      </aside>
+
+      <div class="right-col">
+        <section class="panel posterior-panel">
+          <header class="panel-head">
+            <div><p class="card-kicker">02 / OUTPUT</p><h2>疾病后验分布</h2></div>
+            <div class="legend"><span><i class="line-prior"></i>训练先验</span><span><i class="line-post"></i>当前后验</span></div>
+          </header>
+          <div class="verdict">
+            <div class="verdict-main">
+              <span class="verdict-label">当前最可能</span>
+              <div class="verdict-name"><span id="top-name">—</span><span class="verdict-badge" id="top-badge"></span></div>
+              <p class="verdict-sub" id="top-sub">—</p>
+            </div>
+            <div class="verdict-prob"><span id="top-prob">—</span><small>后验概率</small></div>
+          </div>
+          <div class="posterior-list" id="posterior-list"></div>
+          <div class="evidence-impact">
+            <p class="mini-label">证据影响力 · 对当前 Top-1 的对数似然比（bit）</p>
+            <div class="impact-list" id="impact-list"></div>
+          </div>
+          <div class="posterior-foot">
+            <span>P(证据) = <b class="mono" id="pev">—</b></span>
+            <span>观测 <b class="mono" id="obs-foot">16</b> 项 · 隐藏 <b class="mono" id="hidden-foot">0</b> 项</span>
+            <span class="truth" id="truth"></span>
+          </div>
+        </section>
+
+        <div class="duo">
+          <section class="panel graph-panel">
+            <header class="panel-head compact">
+              <div><p class="card-kicker">03 / STRUCTURE</p><h2>网络结构</h2></div>
+              <span class="mono small">17 NODES</span>
+            </header>
+            <div class="graph-wrap" id="graph"></div>
+            <p class="hint center">点击节点循环切换「是 → 否 → 不知道」。箭头表示条件依赖，不代表医学因果。</p>
+          </section>
+
+          <section class="panel trace-panel">
+            <header class="panel-head compact">
+              <div><p class="card-kicker">04 / TRACE</p><h2>从证据到后验</h2></div>
+              <div class="seg compact" id="order-toggle">
+                <button class="active" data-order="forward">正序</button><button data-order="reverse">逆序</button>
+              </div>
+            </header>
+            <div class="trace" id="trace"></div>
+            <div class="trace-table" id="trace-table"></div>
+            <div class="control-row">
+              <label for="alpha">平滑系数 α <output id="alpha-out">1.0</output></label>
+              <input type="range" id="alpha" min="0.2" max="20" step="0.2" value="1">
+              <span class="mono small" id="peak">峰值因子 — 行</span>
+            </div>
+            <p class="hint">未知变量不是 0：它保留「是 / 否」两列，消元时把两行相加。α 只改变 CPT，右侧评估指标固定在 α=1。</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 决策树 -->
+  <section class="view" id="view-tree">
+    <div class="section-intro">
+      <p class="eyebrow">ID3 / INFORMATION GAIN</p>
+      <h1>规则如何抵达结论</h1>
+      <p class="lede">同一份病例走一遍树：每个内部节点只问一个问题，叶子给出多数类与叶内样本分布。</p>
+    </div>
+    <div class="tree-top">
+      <section class="panel path-panel">
+        <header class="panel-head"><div><p class="card-kicker">PATH</p><h2>当前病例的判别路径</h2></div><span class="mono small" id="tree-verdict"></span></header>
+        <div class="path-list" id="path-list"></div>
+        <div class="leaf-box" id="leaf-box"></div>
+        <p class="hint">遇到未观测特征时，决策树没有对应分支，只能回退到当前节点的多数类。</p>
+      </section>
+      <section class="panel tree-panel">
+        <header class="panel-head"><div><p class="card-kicker">TREE / DEPTH 4</p><h2>ID3 决策树</h2></div><span class="mono small">17 节点 / 9 叶</span></header>
+        <div class="tree-canvas" id="tree-canvas"></div>
+      </section>
+    </div>
+    <section class="panel rules-panel">
+      <header class="panel-head"><div><p class="card-kicker">RULES</p><h2>从根到叶的 IF–THEN 规则</h2></div><span class="mono small">9 条规则覆盖 4,000 例训练样本</span></header>
+      <div class="table-wrap"><table class="data-table" id="rules-table"></table></div>
+    </section>
+  </section>
+
+  <!-- ============================================================ 评估 -->
+  <section class="view" id="view-eval">
+    <div class="section-intro">
+      <p class="eyebrow">HOLDOUT / 1,000 CASES</p>
+      <h1>把结论放回测试集</h1>
+      <p class="lede">训练只用 train 分组，测试标签仅用于核对。参数选择在训练集内部完成，测试集只出现一次。</p>
+    </div>
+    <div class="kpi-row" id="kpi-row"></div>
+    <div class="matrix-grid">
+      <section class="panel matrix-panel">
+        <header class="panel-head"><div><p class="card-kicker">CONFUSION / BAYES</p><h2>贝叶斯网络</h2></div><span class="big-acc" id="bn-acc"></span></header>
+        <div class="matrix-wrap" id="bn-matrix"></div>
+        <p class="hint">行 = 真实类别，列 = 预测类别。对角线为正确分类。</p>
+      </section>
+      <section class="panel matrix-panel">
+        <header class="panel-head"><div><p class="card-kicker">CONFUSION / TREE</p><h2>预剪枝决策树</h2></div><span class="big-acc" id="tree-acc"></span></header>
+        <div class="matrix-wrap" id="tree-matrix"></div>
+        <p class="hint">树在“上呼吸道感染 / 肺炎 / 过敏性鼻窦炎”之间更容易混淆。</p>
+      </section>
+    </div>
+    <div class="ablation-grid">
+      <section class="panel"><header class="panel-head compact"><div><p class="card-kicker">ABLATION / DEPTH</p><h3>树的深度</h3></div></header><div id="depth-table"></div></section>
+      <section class="panel"><header class="panel-head compact"><div><p class="card-kicker">ABLATION / MIN-LEAF</p><h3>叶最小样本</h3></div></header><div id="leaf-table"></div></section>
+      <section class="panel"><header class="panel-head compact"><div><p class="card-kicker">ABLATION / α</p><h3>平滑系数</h3></div></header><div id="alpha-table"></div></section>
+    </div>
+    <section class="panel reading">
+      <p class="card-kicker">READING</p>
+      <div class="reading-grid">
+        <p><b>贝叶斯为什么高 12 个百分点？</b>树必须把“咽痛=是、寒战=否”等条件切成互斥路径，一条路径只能落在一个叶；贝叶斯则让每条证据独立地移动后验，信息可以叠加。</p>
+        <p><b>树并非没有价值。</b>它的 9 条规则可直接朗读、可审计，叶内分布也暴露了不确定性；贝叶斯给出的概率排序更细，却依赖条件独立假设。</p>
+        <p><b>预剪枝的取舍。</b>深度 4 把准确率从 61.0% 拉到 85.8%，再放开到 5 层多 4.7 个百分点，树却从 17 节点涨到 25 节点。</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================================================ 完整数据 -->
+  <section class="view" id="view-full">
+    <div class="section-intro">
+      <p class="eyebrow">FULL DDXPLUS / 10 DISEASES</p>
+      <h1>换一套 CPT，看看模型的边界</h1>
+      <p class="lede">把同一套星形网络搬到完整 DDXPlus：10 类疾病、23 项二值证据、30 万条训练记录。病例是一位 37 岁男性，诊断不在教程的五类之中。</p>
+    </div>
+    <div class="kpi-row" id="full-kpi"></div>
+    <div class="full-grid">
+      <section class="panel full-case">
+        <header class="panel-head"><div><p class="card-kicker">CASE / TUBERCULOSIS</p><h2>37 岁 · 男 · 6 项阳性</h2></div><span class="tag tag-strong">肺结核</span></header>
+        <div class="case-banner">
+          <div><span class="banner-label">真实诊断（未参与推理）</span><b>肺结核</b></div>
+          <p>发热、咳嗽、呼吸困难、咯血、体重下降、体重过低。教程五类中没有结核，模型必须从 10 个候选里重新分配概率。</p>
+        </div>
+        <div class="evidence-chips" id="full-evidence"></div>
+        <p class="mini-label">后验分布</p>
+        <div class="posterior-list full" id="full-posterior"></div>
+      </section>
+      <section class="panel drivers">
+        <header class="panel-head"><div><p class="card-kicker">LIKELIHOOD</p><h2>哪些证据在推动诊断</h2></div></header>
+        <div class="table-wrap"><table class="data-table" id="drivers-table"></table></div>
+        <p class="hint">“似然比”= P(证据 | 肺结核) ÷ 其他 9 类的平均似然。体重下降在其他九类中几乎不出现，是把后验推高的主要原因。</p>
+      </section>
+    </div>
+    <section class="panel full-recall">
+      <header class="panel-head"><div><p class="card-kicker">PER-CLASS RECALL</p><h2>十个类别的召回率</h2></div><span class="mono small">test 39,087 例</span></header>
+      <div class="recall-grid" id="recall-grid"></div>
+      <p class="hint">肺结核召回 <b id="tb-recall">—</b>。完整数据的类别比例接近均匀，先验不能当作真实人群发病率；星形网络还会把多条证据的效果相乘，后验偏集中。</p>
+    </section>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>DDXPlus · 知识表达与推理实验</span>
+  <span class="mono">BAYES / ID3 / VE</span>
+  <span>仅用于教学，不构成医疗建议或临床决策依据。</span>
+</footer>
+
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
